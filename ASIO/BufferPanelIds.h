@@ -1,0 +1,6 @@
+#pragma once
+
+#define IDD_BUFFER_PANEL 101
+#define IDC_BUFFER_PERIOD 1001
+#define IDS_SAVE_FAILED 2001
+#define IDS_EXPERIMENTAL 2002

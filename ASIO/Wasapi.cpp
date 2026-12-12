@@ -1,5 +1,6 @@
 #include "Wasapi.hpp"
 
+#include <algorithm>
 #include <cwchar>
 #include <propsys.h>
 
@@ -55,7 +56,7 @@ WAVEFORMATEXTENSIBLE stereoFormat(DWORD rate)
     return format;
 }
 
-UINT32 Endpoint::open(EDataFlow direction, DWORD rate, UINT32 requestedFrames)
+UINT32 Endpoint::open(EDataFlow direction, DWORD rate, UINT32 requestedFrames, DWORD periodMs)
 {
     if (!ready()) throw AudioFailure{HRESULT_FROM_WIN32(GetLastError()), "Create audio event"};
     ComPtr<IMMDevice> device;
@@ -65,20 +66,27 @@ UINT32 Endpoint::open(EDataFlow direction, DWORD rate, UINT32 requestedFrames)
             "Activate Balance endpoint");
     };
     auto format = stereoFormat(rate);
-    auto initialize = [&](UINT32 frames) {
-        const auto period = static_cast<REFERENCE_TIME>((10000000ULL * frames + rate / 2) / rate);
+    const auto periodForFrames = [rate](UINT32 frames) {
+        return static_cast<REFERENCE_TIME>((10000000ULL * frames + rate / 2) / rate);
+    };
+    auto initialize = [&](REFERENCE_TIME period) {
         return client_->Initialize(AUDCLNT_SHAREMODE_EXCLUSIVE, AUDCLNT_STREAMFLAGS_EVENTCALLBACK,
             period, period, &format.Format, nullptr);
     };
 
     activate();
-    HRESULT result = initialize(requestedFrames);
+    // At 44.1 kHz, rounding 3 ms to 132 frames would request less than the 3 ms device minimum.
+    const auto requestedPeriod = std::max(periodForFrames(requestedFrames),
+        static_cast<REFERENCE_TIME>(periodMs) * 10000);
+    HRESULT result = initialize(requestedPeriod);
     if (result == AUDCLNT_E_BUFFER_SIZE_NOT_ALIGNED) {
         UINT32 aligned = 0;
         check(client_->GetBufferSize(&aligned), "Aligned buffer size");
         activate();
-        result = initialize(aligned);
+        result = initialize(periodForFrames(aligned));
     }
+    if (result == AUDCLNT_E_INVALID_DEVICE_PERIOD || result == AUDCLNT_E_BUFFER_SIZE_ERROR)
+        throw AudioFailure{result, "Balance rejected buffer period; select a longer period in Balance Revival"};
     check(result, direction == eCapture ? "Initialize Balance input" : "Initialize Balance output");
     check(client_->SetEventHandle(ready()), "Set audio event");
     UINT32 frames = 0;

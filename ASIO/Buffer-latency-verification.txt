@@ -1,0 +1,44 @@
+Balance Revival 48000 Hz / 4 ms / 30 s
+Balance Revival v2: 48000 Hz, 192 frames, time info callback
+Callbacks 7362, frame ratio 0.982, timing errors 0, index errors 0, overloads 1390, reset request no
+Input L: 28/29 markers, ASIO round trip min/median/max 19.15/32.12/38.04 ms
+Input R: 28/29 markers, ASIO round trip min/median/max 19.15/32.12/38.00 ms
+Exit: 1
+Balance Revival 48000 Hz / 3 ms / 10 s
+Balance Revival v2: 48000 Hz, 144 frames, time info callback
+Callbacks 3093, frame ratio 0.928, timing errors 0, index errors 0, overloads 71, reset request no
+Input L: 8/9 markers, ASIO round trip min/median/max 12.15/12.15/16.15 ms
+Input R: 8/9 markers, ASIO round trip min/median/max 12.15/12.15/16.15 ms
+Exit: 1
+Balance Revival 48000 Hz / 5 ms / 10 s
+Balance Revival v2: 48000 Hz, 240 frames, time info callback
+Callbacks 2002, frame ratio 1.001, timing errors 0, index errors 0, overloads 193, reset request no
+Input L: 9/9 markers, ASIO round trip min/median/max 19.25/23.15/38.15 ms
+Input R: 9/9 markers, ASIO round trip min/median/max 19.25/23.15/38.15 ms
+Exit: 1
+Balance Revival 44100 Hz / 4 ms / 6 s
+Balance Revival v2: 44100 Hz, 221 frames, time info callback
+Callbacks 1200, frame ratio 1.002, timing errors 0, index errors 0, overloads 0, reset request no
+Input L: 5/5 markers, ASIO round trip min/median/max 24.22/24.22/24.22 ms
+Input R: 5/5 markers, ASIO round trip min/median/max 24.22/24.22/24.22 ms
+Exit: 0
+Balance Revival 96000 Hz / 4 ms / 6 s
+Balance Revival v2: 96000 Hz, 480 frames, time info callback
+Callbacks 1202, frame ratio 1.002, timing errors 0, index errors 0, overloads 0, reset request no
+Input L: 5/5 markers, ASIO round trip min/median/max 27.82/27.82/27.82 ms
+Input R: 5/5 markers, ASIO round trip min/median/max 27.82/27.82/27.82 ms
+Exit: 0
+
+Packaged DLL
+Balance Revival 48000 Hz / 5 ms / 10 s
+Balance Revival v2: 48000 Hz, 240 frames, time info callback
+Callbacks 2002, frame ratio 1.001, timing errors 0, index errors 0, overloads 285, reset request no
+Input L: 9/9 markers, ASIO round trip min/median/max 4.25/14.25/39.25 ms
+Input R: 9/9 markers, ASIO round trip min/median/max 4.25/14.25/39.25 ms
+Exit: 1
+Balance Revival 48000 Hz / 10 ms / 8 s
+Balance Revival v2: 48000 Hz, 480 frames, time info callback
+Callbacks 801, frame ratio 1.001, timing errors 0, index errors 0, overloads 0, reset request no
+Input L: 7/7 markers, ASIO round trip min/median/max 38.17/38.17/38.17 ms
+Input R: 7/7 markers, ASIO round trip min/median/max 38.17/38.17/38.17 ms
+Exit: 0

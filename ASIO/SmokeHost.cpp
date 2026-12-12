@@ -1,6 +1,7 @@
 #include "BalanceAsio.hpp"
 #include "Wasapi.hpp"
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <bit>
@@ -28,16 +29,57 @@ struct Test {
     uint64_t position = 0, previousTime = 0;
     unsigned windows = 0, timestampErrors = 0, previousIndex = 1, indexErrors = 0, overloads = 0;
     bool timeInfo;
+    bool latency;
+    unsigned markers = 0;
+    std::array<unsigned, 2> aboveThreshold{};
+    std::array<bool, 2> markerDetected{};
+    std::array<std::vector<uint64_t>, 2> delays;
 
-    Test(long rate, long block, bool timeInfo) : rate(rate), block(block), timeInfo(timeInfo)
+    Test(long rate, long block, bool timeInfo, bool latency)
+        : rate(rate), block(block), timeInfo(timeInfo), latency(latency)
     {
         for (int channel = 0; channel < 2; ++channel) {
+            if (latency) delays[channel].reserve(120);
             sine[channel].resize(rate);
             cosine[channel].resize(rate);
             for (long index = 0; index < rate; ++index) {
                 const double angle = 2 * std::numbers::pi * tones[channel] * index / rate;
                 sine[channel][index] = std::sin(angle);
                 cosine[channel][index] = std::cos(angle);
+            }
+        }
+    }
+
+    void transferLatency(const int32_t* left, const int32_t* right, int32_t* outLeft, int32_t* outRight)
+    {
+        constexpr double level = 135497058.0; // -24 dBFS.
+        constexpr int64_t threshold = 6790939; // -50 dBFS.
+        for (long n = 0; n < block; ++n, ++position) {
+            const auto offset = static_cast<long>(position % rate) - rate / 4;
+            const bool armed = position >= static_cast<uint64_t>(rate) && offset >= 0;
+            if (armed && offset == 0) {
+                ++markers;
+                markerDetected = {};
+                aboveThreshold = {};
+            }
+            const bool emit = armed && offset < rate / 20;
+            outLeft[n] = emit ? static_cast<int32_t>(level * sine[0][offset]) : 0;
+            outRight[n] = emit ? static_cast<int32_t>(level * sine[1][offset]) : 0;
+            if (!armed || offset >= rate / 4) continue;
+
+            const int32_t inputs[]{left[n], right[n]};
+            for (size_t channel = 0; channel < 2; ++channel) {
+                if (markerDetected[channel]) continue;
+                const int64_t sample = inputs[channel];
+                if (sample >= threshold || sample <= -threshold) {
+                    if (++aboveThreshold[channel] == 4) {
+                        markerDetected[channel] = true;
+                        if (delays[channel].size() < delays[channel].capacity())
+                            delays[channel].push_back(static_cast<uint64_t>(offset - 3));
+                    }
+                } else {
+                    aboveThreshold[channel] = 0;
+                }
             }
         }
     }
@@ -51,6 +93,10 @@ struct Test {
         auto* right = static_cast<const int32_t*>(buffers[1].buffers[index]);
         auto* outputLeft = static_cast<int32_t*>(buffers[2].buffers[index]);
         auto* outputRight = static_cast<int32_t*>(buffers[3].buffers[index]);
+        if (latency) {
+            transferLatency(left, right, outputLeft, outputRight);
+            return;
+        }
         for (long n = 0; n < block; ++n, ++position) {
             const auto phase = position % rate;
             const double level = position < static_cast<uint64_t>(rate / 4) ? 0.0 : 135497058.0;
@@ -83,8 +129,30 @@ struct Test {
         std::printf("Callbacks %llu, frame ratio %.3f, timing errors %u, index errors %u, overloads %u, reset request %s\n",
             static_cast<unsigned long long>(position / block), ratio, timestampErrors, indexErrors, overloads,
             resetRequested ? "yes" : "no");
-        bool passed = windows > 0 && !timestampErrors && !indexErrors && !overloads && !resetRequested &&
+        bool passed = !timestampErrors && !indexErrors && !overloads && !resetRequested &&
             ratio > 0.97 && ratio < 1.03;
+        if (latency) {
+            passed = passed && markers >= 2;
+            for (size_t channel = 0; channel < 2; ++channel) {
+                auto observed = delays[channel];
+                const char name = channel == 0 ? 'L' : 'R';
+                passed = passed && observed.size() == markers;
+                if (observed.empty()) {
+                    std::printf("Input %c: no returned markers (%u sent)\n", name, markers);
+                    continue;
+                }
+                std::sort(observed.begin(), observed.end());
+                const size_t middle = observed.size() / 2;
+                const double median = observed.size() % 2 ? static_cast<double>(observed[middle])
+                    : (observed[middle - 1] + observed[middle]) / 2.0;
+                const double msPerFrame = 1000.0 / rate;
+                std::printf("Input %c: %zu/%u markers, ASIO round trip min/median/max %.2f/%.2f/%.2f ms\n",
+                    name, observed.size(), markers, observed.front() * msPerFrame, median * msPerFrame,
+                    observed.back() * msPerFrame);
+            }
+            return passed;
+        }
+        if (!windows) return false;
         for (int channel = 0; channel < 2; ++channel) {
             const double wanted = 10 * std::log10(power[channel][channel] / windows);
             const double other = 10 * std::log10(power[channel][1 - channel] / windows);
@@ -139,12 +207,18 @@ void verify(bool ok, const char* text, IASIO* driver = nullptr)
 int wmain(int argc, wchar_t** argv)
 {
     if (argc < 2 || argc > 5) {
-        std::fputs("SmokeHost.exe DLL|--registered [44100|48000|96000] [seconds] [--legacy]\n", stderr);
+        std::fputs("SmokeHost.exe DLL|--registered [44100|48000|96000] [seconds] [--legacy|--latency]\n"
+            "SmokeHost.exe DLL|--registered [44100|48000|96000] --settings|--buffer-size\n", stderr);
         return 2;
     }
     const long rate = argc >= 3 ? std::wcstol(argv[2], nullptr, 10) : 48000;
-    const unsigned seconds = argc >= 4 ? std::wcstoul(argv[3], nullptr, 10) : 8;
-    const bool timeInfo = argc < 5 || std::wcscmp(argv[4], L"--legacy") != 0;
+    const bool settings = argc == 4 && std::wcscmp(argv[3], L"--settings") == 0;
+    const bool bufferSize = argc == 4 && std::wcscmp(argv[3], L"--buffer-size") == 0;
+    const unsigned seconds = argc >= 4 && !settings && !bufferSize ? std::wcstoul(argv[3], nullptr, 10) : 8;
+    const bool latency = argc == 5 && std::wcscmp(argv[4], L"--latency") == 0;
+    const bool legacy = argc == 5 && std::wcscmp(argv[4], L"--legacy") == 0;
+    const bool timeInfo = !legacy;
+    if (argc == 5 && !latency && !legacy) return 2;
     if (seconds < 3 || seconds > 120 || (rate != 44100 && rate != 48000 && rate != 96000)) return 2;
     HMODULE library = nullptr;
     try {
@@ -163,12 +237,19 @@ int wmain(int argc, wchar_t** argv)
             check(factoryProc(BalanceClass, IID_IClassFactory, factory.out()), "DllGetClassObject");
             check(factory->CreateInstance(nullptr, BalanceClass, driver.out()), "CreateInstance Balance");
         }
-        verify(driver->init(nullptr), "ASIO init", driver.operator->());
+        if (!settings && !bufferSize) verify(driver->init(nullptr), "ASIO init", driver.operator->());
         verify(driver->setSampleRate(rate) == ASE_OK, "ASIO setSampleRate");
+        if (settings) verify(driver->controlPanel() == ASE_OK, "ASIO controlPanel", driver.operator->());
         long min, max, block, granularity, in, out;
         verify(driver->getChannels(&in, &out) == ASE_OK && in == 2 && out == 2, "ASIO getChannels");
         verify(driver->getBufferSize(&min, &max, &block, &granularity) == ASE_OK &&
-            min == block && max == block && block == rate / 100 && granularity == 0, "ASIO getBufferSize");
+            min == block && max == block && block > 0 && granularity == 0, "ASIO getBufferSize");
+        if (settings || bufferSize) {
+            std::printf("%ld Hz, %ld frames\n", rate, block);
+            driver.reset();
+            if (library) FreeLibrary(library);
+            return 0;
+        }
         ASIOChannelInfo info{};
         info.isInput = ASIOTrue;
         verify(driver->getChannelInfo(&info) == ASE_OK && info.type == ASIOSTInt32LSB, "ASIO getChannelInfo");
@@ -178,7 +259,7 @@ int wmain(int argc, wchar_t** argv)
         std::printf("%s v%ld: %ld Hz, %ld frames, %s callback\n", name, driver->getDriverVersion(),
             rate, block, timeInfo ? "time info" : "legacy");
         const ASIOCallbacks callbacks{bufferSwitch, rateChanged, message, bufferSwitchTimeInfo};
-        Test test(rate, block, timeInfo);
+        Test test(rate, block, timeInfo, latency);
         active = &test;
         auto writableCallbacks = callbacks;
         verify(driver->createBuffers(test.buffers, 4, block, &writableCallbacks) == ASE_OK, "ASIO createBuffers");

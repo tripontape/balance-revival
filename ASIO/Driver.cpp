@@ -1,4 +1,5 @@
 #include "BalanceAsio.hpp"
+#include "BufferSettings.hpp"
 #include "Wasapi.hpp"
 
 #include <avrt.h>
@@ -55,6 +56,8 @@ class Driver final : public IASIO, private ModuleObject {
     bool timeInfo_ = false;
     bool overloadMessage_ = false;
     DWORD rate_ = 48000;
+    DWORD bufferPeriodMs_ = loadBufferPeriod();
+    HWND hostWindow_ = nullptr;
     ASIOCallbacks callbacks_{};
     std::array<Channel, 2> inputs_, outputs_;
     Event quit_{true}, started_{true};
@@ -63,7 +66,8 @@ class Driver final : public IASIO, private ModuleObject {
     std::atomic<unsigned> positionVersion_{0};
     std::atomic<uint64_t> samples_{0}, timeNs_{0};
 
-    long frames() const { return static_cast<long>(rate_ / 100); }
+    DWORD periodMs() const { return effectiveBufferPeriod(rate_, bufferPeriodMs_); }
+    long frames() const { return static_cast<long>(bufferFrameCount(rate_, periodMs())); }
     size_t inputLead() const { return rate_ == 96000 ? 2 : 1; }
 
     static void copyText(char* output, const char* text, size_t size)
@@ -90,10 +94,10 @@ class Driver final : public IASIO, private ModuleObject {
     {
         Endpoint input, output;
         const auto count = static_cast<UINT32>(frames());
-        const auto captureFrames = input.open(eCapture, rate_, count);
-        const auto renderFrames = output.open(eRender, rate_, count);
+        const auto captureFrames = input.open(eCapture, rate_, count, periodMs());
+        const auto renderFrames = output.open(eRender, rate_, count, periodMs());
         if (captureFrames != count || renderFrames != count)
-            throw AudioFailure{E_FAIL, "WASAPI period differs from advertised ASIO block size"};
+            throw AudioFailure{E_FAIL, "WASAPI changed buffer size; select a longer period in Balance Revival"};
 
         ComPtr<IAudioCaptureClient> capture;
         ComPtr<IAudioRenderClient> render;
@@ -259,9 +263,10 @@ public:
         return remaining;
     }
 
-    ASIOBool init(void*) override
+    ASIOBool init(void* window) override
     {
         if (initialized_) return ASIOTrue;
+        hostWindow_ = static_cast<HWND>(window);
         try {
             ComScope com(true);
             ComPtr<IMMDevice> input, output;
@@ -277,7 +282,7 @@ public:
     }
 
     void getDriverName(char* name) override { copyText(name, BalanceName, 32); }
-    long getDriverVersion() override { return 1; }
+    long getDriverVersion() override { return 2; }
     void getErrorMessage(char* message) override
     {
         std::lock_guard lock(errorMutex_);
@@ -437,10 +442,28 @@ public:
         for (auto& channel : outputs_) channel = {};
         callbacks_ = {};
         prepared_ = false;
+        bufferPeriodMs_ = loadBufferPeriod();
         return ASE_OK;
     }
 
-    ASIOError controlPanel() override { return ASE_NotPresent; }
+    ASIOError controlPanel() override
+    {
+        DWORD selected = loadBufferPeriod();
+        const auto result = showBufferPanel(hostWindow_, rate_, selected);
+        if (result == -1) {
+            logError("Open Balance Revival control panel", HRESULT_FROM_WIN32(GetLastError()));
+            return ASE_HWMalfunction;
+        }
+        if (result != IDOK || selected == bufferPeriodMs_) return ASE_OK;
+        if (!prepared_) {
+            bufferPeriodMs_ = selected;
+        } else if (callbacks_.asioMessage &&
+            callbacks_.asioMessage(kAsioSelectorSupported, kAsioResetRequest, nullptr, nullptr)) {
+            // Hosts must dispose and recreate their buffers when the ASIO block length changes.
+            callbacks_.asioMessage(kAsioResetRequest, 0, nullptr, nullptr);
+        }
+        return ASE_OK;
+    }
     ASIOError future(long selector, void*) override
     {
         return selector == kAsioCanTimeInfo ? ASE_SUCCESS : ASE_NotPresent;

@@ -1,5 +1,5 @@
 #define AppName "Balance Revival"
-#define AppVersion "0.1.0-alpha.2"
+#define AppVersion "0.1.0-alpha.3"
 #define ClassId "{D4EEA091-6B46-4408-93A0-FC038515FA27}"
 #define AsioKey "SOFTWARE\ASIO\Balance Revival"
 #define ComKey "SOFTWARE\Classes\CLSID\" + ClassId
@@ -18,7 +18,7 @@ PrivilegesRequired=admin
 ArchitecturesAllowed=x64os
 ArchitecturesInstallIn64BitMode=x64os
 MinVersion=10.0.15063
-VersionInfoVersion=0.1.0.2
+VersionInfoVersion=0.1.0.3
 OutputDir=..\build
 OutputBaseFilename=BalanceRevival-v{#AppVersion}-win-x64-Setup
 WizardStyle=modern

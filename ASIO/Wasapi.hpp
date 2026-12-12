@@ -63,7 +63,7 @@ class Endpoint {
     bool started_ = false;
 public:
     ~Endpoint() { if (started_) client_->Stop(); }
-    UINT32 open(EDataFlow direction, DWORD rate, UINT32 requestedFrames);
+    UINT32 open(EDataFlow direction, DWORD rate, UINT32 requestedFrames, DWORD periodMs);
     void start();
     IAudioClient* client() const { return client_.operator->(); }
     HANDLE ready() const { return event_.get(); }
