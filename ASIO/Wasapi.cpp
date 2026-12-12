@@ -1,0 +1,95 @@
+#include "Wasapi.hpp"
+
+#include <cwchar>
+#include <propsys.h>
+
+namespace balance {
+
+void findEndpoint(EDataFlow flow, ComPtr<IMMDevice>& endpoint)
+{
+    // PKEY_DeviceInterface_FriendlyName derives from the interface, not the renamed endpoint.
+    constexpr PROPERTYKEY interfaceName{
+        {0xB3F8FA53, 0x0004, 0x438E, {0x90, 0x03, 0x51, 0xA4, 0x6E, 0x13, 0x9B, 0xFC}}, 6
+    };
+    ComPtr<IMMDeviceEnumerator> enumerator;
+    check(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_INPROC_SERVER,
+        __uuidof(IMMDeviceEnumerator), enumerator.out()), "Balance device enumerator");
+    ComPtr<IMMDeviceCollection> devices;
+    check(enumerator->EnumAudioEndpoints(flow, DEVICE_STATE_ACTIVE, devices.put()), "Enumerate endpoints");
+    UINT count = 0;
+    check(devices->GetCount(&count), "Count endpoints");
+    for (UINT index = 0; index < count; ++index) {
+        ComPtr<IMMDevice> candidate;
+        ComPtr<IPropertyStore> properties;
+        if (FAILED(devices->Item(index, candidate.put())) ||
+            FAILED(candidate->OpenPropertyStore(STGM_READ, properties.put()))) continue;
+        PROPVARIANT value{};
+        const HRESULT result = properties->GetValue(interfaceName, &value);
+        const bool match = SUCCEEDED(result) && value.vt == VT_LPWSTR && value.pwszVal &&
+            std::wcscmp(value.pwszVal, L"Balance") == 0;
+        PropVariantClear(&value);
+        if (!match) continue;
+        if (endpoint.operator->()) throw AudioFailure{E_FAIL, "Multiple active Balance endpoints"};
+        *endpoint.put() = candidate.detach();
+    }
+    if (!endpoint.operator->())
+        throw AudioFailure{HRESULT_FROM_WIN32(ERROR_NOT_FOUND),
+            flow == eCapture ? "Balance input not found" : "Balance output not found"};
+}
+
+WAVEFORMATEXTENSIBLE stereoFormat(DWORD rate)
+{
+    WAVEFORMATEXTENSIBLE format{};
+    format.Format.wFormatTag = WAVE_FORMAT_EXTENSIBLE;
+    format.Format.nChannels = 2;
+    format.Format.nSamplesPerSec = rate;
+    format.Format.wBitsPerSample = 32;
+    format.Format.nBlockAlign = 8;
+    format.Format.nAvgBytesPerSec = rate * format.Format.nBlockAlign;
+    format.Format.cbSize = 22;
+    format.Samples.wValidBitsPerSample = 24;
+    format.dwChannelMask = SPEAKER_FRONT_LEFT | SPEAKER_FRONT_RIGHT;
+    constexpr GUID pcm{WAVE_FORMAT_PCM, 0x0000, 0x0010,
+        {0x80, 0x00, 0x00, 0xAA, 0x00, 0x38, 0x9B, 0x71}};
+    format.SubFormat = pcm;
+    return format;
+}
+
+UINT32 Endpoint::open(EDataFlow direction, DWORD rate, UINT32 requestedFrames)
+{
+    if (!ready()) throw AudioFailure{HRESULT_FROM_WIN32(GetLastError()), "Create audio event"};
+    ComPtr<IMMDevice> device;
+    findEndpoint(direction, device);
+    auto activate = [&] {
+        check(device->Activate(__uuidof(IAudioClient), CLSCTX_INPROC_SERVER, nullptr, client_.out()),
+            "Activate Balance endpoint");
+    };
+    auto format = stereoFormat(rate);
+    auto initialize = [&](UINT32 frames) {
+        const auto period = static_cast<REFERENCE_TIME>((10000000ULL * frames + rate / 2) / rate);
+        return client_->Initialize(AUDCLNT_SHAREMODE_EXCLUSIVE, AUDCLNT_STREAMFLAGS_EVENTCALLBACK,
+            period, period, &format.Format, nullptr);
+    };
+
+    activate();
+    HRESULT result = initialize(requestedFrames);
+    if (result == AUDCLNT_E_BUFFER_SIZE_NOT_ALIGNED) {
+        UINT32 aligned = 0;
+        check(client_->GetBufferSize(&aligned), "Aligned buffer size");
+        activate();
+        result = initialize(aligned);
+    }
+    check(result, direction == eCapture ? "Initialize Balance input" : "Initialize Balance output");
+    check(client_->SetEventHandle(ready()), "Set audio event");
+    UINT32 frames = 0;
+    check(client_->GetBufferSize(&frames), "Get audio buffer size");
+    return frames;
+}
+
+void Endpoint::start()
+{
+    check(client_->Start(), "Start WASAPI stream");
+    started_ = true;
+}
+
+} // namespace balance

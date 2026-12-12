@@ -1,0 +1,17 @@
+build/
+.asio-sdk/
+*.zip
+*.dll
+*.exe
+*.pdb
+*.obj
+/measurements.txt
+/usb-balance.txt
+**/[Vv]erification.txt
+*.log
+.env
+.env.*
+!.env.example
+*.pem
+*.pfx
+*.key

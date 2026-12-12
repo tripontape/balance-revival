@@ -1,0 +1,1 @@
+Steinberg ASIO SDK 2.3 headers from https://github.com/audiosdk/asio/tree/496a0765b8bb9c26f764f22f9a9712a937177db2. Included without changes under the GPL version 3 option in LICENSE.txt.

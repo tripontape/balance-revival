@@ -1,0 +1,82 @@
+Final x64 build
+DLL signature: NotSigned
+Balance Revival v1: 44100 Hz, 441 frames, time info callback
+Callbacks 1001, frame ratio 1.001, timing errors 0, index errors 0, overloads 0, reset request no
+Input L: 997 Hz -26.94 dBFS, 1511 Hz -71.47 dBFS
+Input R: 1511 Hz -29.95 dBFS, 997 Hz -74.47 dBFS
+Exit: 0
+Balance Revival v1: 96000 Hz, 960 frames, time info callback
+Callbacks 1000, frame ratio 1.000, timing errors 0, index errors 0, overloads 0, reset request no
+Input L: 997 Hz -27.10 dBFS, 1511 Hz -71.63 dBFS
+Input R: 1511 Hz -30.11 dBFS, 997 Hz -74.63 dBFS
+Exit: 0
+Balance Revival v1: 48000 Hz, 480 frames, time info callback
+Callbacks 1001, frame ratio 1.001, timing errors 0, index errors 0, overloads 0, reset request no
+Input L: 997 Hz -26.95 dBFS, 1511 Hz -71.47 dBFS
+Input R: 1511 Hz -29.95 dBFS, 997 Hz -74.48 dBFS
+Exit: 0
+Balance Revival v1: 48000 Hz, 480 frames, legacy callback
+Callbacks 800, frame ratio 1.000, timing errors 0, index errors 0, overloads 0, reset request no
+Input L: 997 Hz -26.95 dBFS, 1511 Hz -71.47 dBFS
+Input R: 1511 Hz -29.95 dBFS, 997 Hz -74.48 dBFS
+Exit: 0
+Format: COFF-x86-64
+  Machine: IMAGE_FILE_MACHINE_AMD64 (0x8664)
+  Name: ole32.dll
+  Name: AVRT.dll
+  Name: api-ms-win-crt-runtime-l1-1-0.dll
+  Name: api-ms-win-crt-private-l1-1-0.dll
+  Name: api-ms-win-crt-string-l1-1-0.dll
+  Name: KERNEL32.dll
+  Name: api-ms-win-crt-heap-l1-1-0.dll
+  Name: api-ms-win-crt-stdio-l1-1-0.dll
+  Name: api-ms-win-crt-convert-l1-1-0.dll
+  Name: api-ms-win-crt-environment-l1-1-0.dll
+  Name: api-ms-win-crt-locale-l1-1-0.dll
+  Name: DllCanUnloadNow
+  Name: DllGetClassObject
+FA8356BC76306D6726C76DD56A25A789C6DEE266017DAF17CEF98A99FB6D54C3  BalanceRevival.dll
+86E7A6B5CBD4B546FAC9BD3B16D162ABD17F39D0DD2C828D6EA7A9E44B7A84CC  SmokeHost.exe
+
+Previous build before 96 kHz capture preroll change
+Balance Revival v1: 44100 Hz, 441 frames, time info callback
+Callbacks 801, frame ratio 1.001, timing errors 0, index errors 0, overloads 0, reset request no
+Input L: 997 Hz -26.94 dBFS, 1511 Hz -71.47 dBFS
+Input R: 1511 Hz -29.95 dBFS, 997 Hz -74.47 dBFS
+Exit: 0
+Balance Revival v1: 48000 Hz, 480 frames, time info callback
+Callbacks 801, frame ratio 1.001, timing errors 0, index errors 0, overloads 0, reset request no
+Input L: 997 Hz -26.95 dBFS, 1511 Hz -71.48 dBFS
+Input R: 1511 Hz -29.95 dBFS, 997 Hz -74.48 dBFS
+Exit: 0
+Balance Revival v1: 96000 Hz, 960 frames, time info callback
+Callbacks 801, frame ratio 1.001, timing errors 0, index errors 0, overloads 27, reset request no
+Input L: 997 Hz -27.81 dBFS, 1511 Hz -65.10 dBFS
+Input R: 1511 Hz -31.26 dBFS, 997 Hz -66.80 dBFS
+Exit: 0
+Balance Revival v1: 48000 Hz, 480 frames, legacy callback
+Callbacks 801, frame ratio 1.001, timing errors 0, index errors 0, overloads 0, reset request no
+Input L: 997 Hz -26.95 dBFS, 1511 Hz -71.47 dBFS
+Input R: 1511 Hz -29.95 dBFS, 997 Hz -74.48 dBFS
+Exit: 0
+Balance Revival v1: 48000 Hz, 480 frames, time info callback
+Callbacks 4500, frame ratio 1.000, timing errors 0, index errors 0, overloads 0, reset request no
+Input L: 997 Hz -26.95 dBFS, 1511 Hz -71.45 dBFS
+Input R: 1511 Hz -29.96 dBFS, 997 Hz -74.26 dBFS
+Exit: 0
+
+Windows COM activation from the project directory
+Balance Revival v1: 48000 Hz, 480 frames, time info callback
+Callbacks 1000, frame ratio 1.000, timing errors 0, index errors 0, overloads 0, reset request no
+Input L: 997 Hz -26.95 dBFS, 1511 Hz -71.47 dBFS
+Input R: 1511 Hz -29.95 dBFS, 997 Hz -74.48 dBFS
+COM exit: 0
+Temporary COM registration removed: True
+
+Final published x64 build, 45-second 48 kHz run
+Balance Revival v1: 48000 Hz, 480 frames, time info callback
+Callbacks 4501, frame ratio 1.000, timing errors 0, index errors 0, overloads 0, reset request no
+Input L: 997 Hz -26.95 dBFS, 1511 Hz -71.41 dBFS
+Input R: 1511 Hz -29.96 dBFS, 997 Hz -74.48 dBFS
+Exit: 0
+Machine-wide registration present: False
