@@ -1,4 +1,4 @@
-#Requires -Version 7.2
+#Requires -Version 5.1
 [CmdletBinding(SupportsShouldProcess)]
 param(
     [string] $Dll = (Join-Path $PSScriptRoot 'build\BalanceRevival.dll'),

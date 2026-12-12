@@ -6,17 +6,11 @@ Experimental Windows x64 ASIO driver for the Propellerhead Balance USB audio int
 
 ## Install on Windows
 
-1. Download the [preview ZIP](https://github.com/tripontape/balance-revival/releases/tag/v0.1.0-alpha.1) and extract it to a permanent local folder. Keep the `build` folder next to `Register.ps1`. The prototype DLL is unsigned. The release includes the ZIP's SHA-256 checksum.
-2. Connect Balance and check that Windows exposes its input and output. Close your DAW before registering the driver.
-3. Open **64-bit PowerShell 7.2 or later as Administrator**, switch to the extracted folder and register the driver:
+1. Download and run [Balance Revival Setup for Windows x64](https://github.com/tripontape/balance-revival/releases/download/v0.1.0-alpha.2/BalanceRevival-v0.1.0-alpha.2-win-x64-Setup.exe). Close your DAW first. The unsigned installer requests administrator approval, then opens an English or Russian setup wizard.
+2. Connect Balance and check that Windows exposes its input and output.
+3. Open your 64-bit DAW, select **ASIO** as the audio system and choose **Balance Revival**. Start with **48 kHz, 480 samples**.
 
-   ```powershell
-   pwsh -NoProfile -File .\Register.ps1 -Machine
-   ```
-
-4. Open your 64-bit DAW, select **ASIO** as the audio system and choose **Balance Revival**. Start with **48 kHz, 480 samples**. The first prototype uses a fixed buffer per sample rate.
-
-To unregister, close the DAW and run `pwsh -NoProfile -File .\Register.ps1 -Machine -Unregister` from the extracted folder, as Administrator.
+To uninstall, close the DAW, then open **Settings → Apps → Installed apps → Balance Revival → Uninstall**. To use the portable ZIP with manual registration, see the [advanced instructions](ASIO/README.md).
 
 You can test the driver without machine-wide registration. Connect Main Out L/R to Line 1 L/R, select Line 1 on both channels and turn off direct monitoring. Then run:
 
@@ -48,17 +42,11 @@ The DLL and test host go to `ASIO\build`. The repository supplies the ASIO SDK 2
 
 ## Установка в Windows
 
-1. Скачайте [тестовый ZIP](https://github.com/tripontape/balance-revival/releases/tag/v0.1.0-alpha.1) и распакуйте его в постоянную локальную папку. Папка `build` должна находиться рядом с `Register.ps1`. DLL прототипа без цифровой подписи. Контрольная сумма SHA-256 для ZIP приложена к релизу.
-2. Подключите Balance и убедитесь, что Windows видит её вход и выход. Перед регистрацией закройте DAW.
-3. Откройте **64-битный PowerShell 7.2 или новее от имени администратора**, перейдите в распакованную папку и зарегистрируйте драйвер:
+1. Закройте DAW, скачайте и запустите [установщик Balance Revival для Windows x64](https://github.com/tripontape/balance-revival/releases/download/v0.1.0-alpha.2/BalanceRevival-v0.1.0-alpha.2-win-x64-Setup.exe). Установщик без цифровой подписи. Windows запросит права администратора, затем откроется мастер на русском или английском.
+2. Подключите Balance и убедитесь, что Windows видит её вход и выход.
+3. В 64-битной DAW выберите аудиосистему **ASIO** и драйвер **Balance Revival**. Начните с **48 кГц, 480 отсчётов**.
 
-   ```powershell
-   pwsh -NoProfile -File .\Register.ps1 -Machine
-   ```
-
-4. В 64-битной DAW выберите аудиосистему **ASIO** и драйвер **Balance Revival**. Начните с **48 кГц, 480 отсчётов**. Для каждой частоты у первого прототипа предусмотрен один размер буфера.
-
-Для удаления регистрации закройте DAW и выполните `pwsh -NoProfile -File .\Register.ps1 -Machine -Unregister` из распакованной папки от имени администратора.
+Для удаления закройте DAW и откройте **Параметры → Приложения → Установленные приложения → Balance Revival → Удалить**. Для portable ZIP с ручной регистрацией см. [расширенную инструкцию](ASIO/README.md).
 
 Для проверки без системной регистрации соедините Main Out L/R с Line 1 L/R, выберите Line 1 на обоих каналах, выключите прямой мониторинг и выполните:
 
