@@ -6,11 +6,21 @@ Experimental Windows x64 ASIO driver for the Propellerhead Balance USB audio int
 
 ## Install on Windows
 
-1. Download and run [Balance Revival v0.1.0-alpha.3 Setup for Windows x64](https://github.com/tripontape/balance-revival/releases/download/v0.1.0-alpha.3/BalanceRevival-v0.1.0-alpha.3-win-x64-Setup.exe). Close your DAW first. The unsigned installer requests administrator approval, then opens an English or Russian setup wizard.
+1. Download and run [Balance Revival v0.1.0-alpha.4 Setup for Windows x64](https://github.com/tripontape/balance-revival/releases/download/v0.1.0-alpha.4/BalanceRevival-v0.1.0-alpha.4-win-x64-Setup.exe). Close your DAW first. The unsigned installer requests administrator approval, then opens an English or Russian setup wizard.
 2. Connect Balance and check that Windows exposes its input and output.
 3. Open your 64-bit DAW, select **ASIO** as the audio system and choose **Balance Revival**. Start with **48 kHz, 480 samples**.
 
 To uninstall, close the DAW, then open **Settings → Apps → Installed apps → Balance Revival → Uninstall**. To use the portable ZIP with manual registration, see the [advanced instructions](ASIO/README.md).
+
+### If ASIO cannot start
+
+Balance Revival lists the Windows endpoints during discovery and opens the hardware on ASIO Start. It initializes capture before playback. Stop any Multivers Analog Bridge route or other audio stream using the same Balance input or output, then retry. To run both programs simultaneously, assign separate physical devices. If the driver reports that Windows has disabled exclusive mode, check the Advanced properties of the reported input or output. If Windows rejects the selected format, free both Balance endpoints and check the session sample rate. Try 48 kHz first.
+
+The portable test host can check initialization and callbacks with silent output and without a loopback cable. [WASAPI initialization errors](https://learn.microsoft.com/windows/win32/api/audioclient/nf-audioclient-iaudioclient-initialize)
+
+```powershell
+.\build\SmokeHost.exe .\build\BalanceRevival.dll 48000 4 --silent
+```
 
 ## Adjust the ASIO buffer
 
@@ -55,11 +65,21 @@ The DLL and test host go to `ASIO\build`. The repository supplies the ASIO SDK 2
 
 ## Установка в Windows
 
-1. Закройте DAW, скачайте и запустите [установщик Balance Revival v0.1.0-alpha.3 для Windows x64](https://github.com/tripontape/balance-revival/releases/download/v0.1.0-alpha.3/BalanceRevival-v0.1.0-alpha.3-win-x64-Setup.exe). Установщик без цифровой подписи. Windows запросит права администратора, затем откроется мастер на русском или английском.
+1. Закройте DAW, скачайте и запустите [установщик Balance Revival v0.1.0-alpha.4 для Windows x64](https://github.com/tripontape/balance-revival/releases/download/v0.1.0-alpha.4/BalanceRevival-v0.1.0-alpha.4-win-x64-Setup.exe). Установщик без цифровой подписи. Windows запросит права администратора, затем откроется мастер на русском или английском.
 2. Подключите Balance и убедитесь, что Windows видит её вход и выход.
 3. В 64-битной DAW выберите аудиосистему **ASIO** и драйвер **Balance Revival**. Начните с **48 кГц, 480 отсчётов**.
 
 Для удаления закройте DAW и откройте **Параметры → Приложения → Установленные приложения → Balance Revival → Удалить**. Для portable ZIP с ручной регистрацией см. [расширенную инструкцию](ASIO/README.md).
+
+### Если ASIO не запускается
+
+Balance Revival перечисляет конечные точки Windows при обнаружении устройства и открывает сами потоки при запуске ASIO. Вход открывается первым. Если тот же вход или выход Balance использует маршрут Multivers Analog Bridge или другой аудиопоток, остановите его и повторите запуск. Для одновременной работы назначьте приложениям разные физические устройства. Если Windows запрещает монопольный доступ, проверьте дополнительные свойства указанного входа или выхода. При отказе формата освободите оба порта Balance и проверьте частоту проекта. Начните с 48 кГц.
+
+Автономный тестовый хост из portable ZIP проверяет инициализацию и вызовы ASIO с тишиной на выходах. Для этой проверки патч-корды не нужны. [Коды ошибок WASAPI](https://learn.microsoft.com/windows/win32/api/audioclient/nf-audioclient-iaudioclient-initialize)
+
+```powershell
+.\build\SmokeHost.exe .\build\BalanceRevival.dll 48000 4 --silent
+```
 
 ## Настройка буфера ASIO
 

@@ -87,7 +87,24 @@ UINT32 Endpoint::open(EDataFlow direction, DWORD rate, UINT32 requestedFrames, D
     }
     if (result == AUDCLNT_E_INVALID_DEVICE_PERIOD || result == AUDCLNT_E_BUFFER_SIZE_ERROR)
         throw AudioFailure{result, "Balance rejected buffer period; select a longer period in Balance Revival"};
-    check(result, direction == eCapture ? "Initialize Balance input" : "Initialize Balance output");
+    const bool capture = direction == eCapture;
+    switch (result) {
+    case AUDCLNT_E_DEVICE_IN_USE:
+        throw AudioFailure{result, capture
+            ? "Balance input is busy; stop other audio streams using it and retry"
+            : "Balance output is busy; stop other audio streams using it and retry"};
+    case AUDCLNT_E_EXCLUSIVE_MODE_NOT_ALLOWED:
+        throw AudioFailure{result, capture
+            ? "Exclusive mode is disabled for Balance input in Windows sound settings"
+            : "Exclusive mode is disabled for Balance output in Windows sound settings"};
+    case AUDCLNT_E_UNSUPPORTED_FORMAT:
+        throw AudioFailure{result, capture
+            ? "Balance input rejected PCM 24/32; stop other Balance streams and check the sample rate"
+            : "Balance output rejected PCM 24/32; stop other Balance streams and check the sample rate"};
+    default:
+        break;
+    }
+    check(result, capture ? "Initialize Balance input" : "Initialize Balance output");
     check(client_->SetEventHandle(ready()), "Set audio event");
     UINT32 frames = 0;
     check(client_->GetBufferSize(&frames), "Get audio buffer size");

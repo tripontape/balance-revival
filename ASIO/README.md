@@ -32,9 +32,12 @@ Start tracking at **48 kHz, 5 ms (240 samples)**. Clean runs measured about **22
 ```powershell
 .\build\SmokeHost.exe .\build\BalanceRevival.dll 48000 8
 .\build\SmokeHost.exe .\build\BalanceRevival.dll 48000 8 --legacy
+.\build\SmokeHost.exe .\build\BalanceRevival.dll 48000 4 --silent
 .\build\SmokeHost.exe .\build\BalanceRevival.dll 48000 10 --latency
 .\build\SmokeHost.exe .\build\BalanceRevival.dll 48000 --settings
 ```
+
+`--silent` проверяет открытие входа и выхода и обработку ASIO-блоков с нулевым сигналом на выходах. Патч-корды для этого режима не нужны. Если начальная проверка устройства проходит, а запуск сообщает, что порт занят, остановите использующий его аудиопоток и повторите запуск. Перебор устройств проходит до открытия аудиопотоков.
 
 Для обычной установки используйте [графический установщик](../README.md#установка-в-windows). Если вы выбрали portable ZIP, распакуйте его в постоянную папку, закройте DAW и откройте эту папку в 64-битном Windows PowerShell 5.1 или PowerShell 7 от имени администратора. Запись указывает на выбранный файл DLL, поэтому сохраняйте его по тому же пути.
 

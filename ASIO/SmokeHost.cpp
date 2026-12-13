@@ -30,14 +30,16 @@ struct Test {
     unsigned windows = 0, timestampErrors = 0, previousIndex = 1, indexErrors = 0, overloads = 0;
     bool timeInfo;
     bool latency;
+    bool silent;
     unsigned markers = 0;
     std::array<unsigned, 2> aboveThreshold{};
     std::array<bool, 2> markerDetected{};
     std::array<std::vector<uint64_t>, 2> delays;
 
-    Test(long rate, long block, bool timeInfo, bool latency)
-        : rate(rate), block(block), timeInfo(timeInfo), latency(latency)
+    Test(long rate, long block, bool timeInfo, bool latency, bool silent)
+        : rate(rate), block(block), timeInfo(timeInfo), latency(latency), silent(silent)
     {
+        if (silent) return;
         for (int channel = 0; channel < 2; ++channel) {
             if (latency) delays[channel].reserve(120);
             sine[channel].resize(rate);
@@ -93,6 +95,12 @@ struct Test {
         auto* right = static_cast<const int32_t*>(buffers[1].buffers[index]);
         auto* outputLeft = static_cast<int32_t*>(buffers[2].buffers[index]);
         auto* outputRight = static_cast<int32_t*>(buffers[3].buffers[index]);
+        if (silent) {
+            std::fill_n(outputLeft, block, 0);
+            std::fill_n(outputRight, block, 0);
+            position += block;
+            return;
+        }
         if (latency) {
             transferLatency(left, right, outputLeft, outputRight);
             return;
@@ -131,6 +139,7 @@ struct Test {
             resetRequested ? "yes" : "no");
         bool passed = !timestampErrors && !indexErrors && !overloads && !resetRequested &&
             ratio > 0.97 && ratio < 1.03;
+        if (silent) return passed;
         if (latency) {
             passed = passed && markers >= 2;
             for (size_t channel = 0; channel < 2; ++channel) {
@@ -207,7 +216,7 @@ void verify(bool ok, const char* text, IASIO* driver = nullptr)
 int wmain(int argc, wchar_t** argv)
 {
     if (argc < 2 || argc > 5) {
-        std::fputs("SmokeHost.exe DLL|--registered [44100|48000|96000] [seconds] [--legacy|--latency]\n"
+        std::fputs("SmokeHost.exe DLL|--registered [44100|48000|96000] [seconds] [--legacy|--latency|--silent]\n"
             "SmokeHost.exe DLL|--registered [44100|48000|96000] --settings|--buffer-size\n", stderr);
         return 2;
     }
@@ -217,8 +226,9 @@ int wmain(int argc, wchar_t** argv)
     const unsigned seconds = argc >= 4 && !settings && !bufferSize ? std::wcstoul(argv[3], nullptr, 10) : 8;
     const bool latency = argc == 5 && std::wcscmp(argv[4], L"--latency") == 0;
     const bool legacy = argc == 5 && std::wcscmp(argv[4], L"--legacy") == 0;
+    const bool silent = argc == 5 && std::wcscmp(argv[4], L"--silent") == 0;
     const bool timeInfo = !legacy;
-    if (argc == 5 && !latency && !legacy) return 2;
+    if (argc == 5 && !latency && !legacy && !silent) return 2;
     if (seconds < 3 || seconds > 120 || (rate != 44100 && rate != 48000 && rate != 96000)) return 2;
     HMODULE library = nullptr;
     try {
@@ -259,7 +269,7 @@ int wmain(int argc, wchar_t** argv)
         std::printf("%s v%ld: %ld Hz, %ld frames, %s callback\n", name, driver->getDriverVersion(),
             rate, block, timeInfo ? "time info" : "legacy");
         const ASIOCallbacks callbacks{bufferSwitch, rateChanged, message, bufferSwitchTimeInfo};
-        Test test(rate, block, timeInfo, latency);
+        Test test(rate, block, timeInfo, latency, silent);
         active = &test;
         auto writableCallbacks = callbacks;
         verify(driver->createBuffers(test.buffers, 4, block, &writableCallbacks) == ASE_OK, "ASIO createBuffers");

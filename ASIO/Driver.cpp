@@ -94,6 +94,7 @@ class Driver final : public IASIO, private ModuleObject {
     {
         Endpoint input, output;
         const auto count = static_cast<UINT32>(frames());
+        // Opening render first can make the shared hardware clock reject capture.
         const auto captureFrames = input.open(eCapture, rate_, count, periodMs());
         const auto renderFrames = output.open(eRender, rate_, count, periodMs());
         if (captureFrames != count || renderFrames != count)
@@ -282,7 +283,7 @@ public:
     }
 
     void getDriverName(char* name) override { copyText(name, BalanceName, 32); }
-    long getDriverVersion() override { return 2; }
+    long getDriverVersion() override { return 3; }
     void getErrorMessage(char* message) override
     {
         std::lock_guard lock(errorMutex_);
